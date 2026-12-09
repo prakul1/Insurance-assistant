@@ -44,7 +44,7 @@ Rejecting returns "I don't know."
 | `ingest.py` | 56 | Chunk (60 words, 15 overlap), embed, store in ChromaDB with `source` |
 | `assistant.py` | 144 | LangGraph nodes, routing, human review and CLI |
 | `evaluate.py` | 54 | 10-question evaluation |
-| `app.py` | 73 | Optional Streamlit web page, with human review buttons |
+| `app.py` | 157 | Optional interactive Streamlit page: chat, live step trace, flow diagram, review buttons |
 | `tests/test_assistant.py` | – | pytest for the graph, LLM and embeddings mocked |
 | `tests/test_app.py` | – | pytest for the web page, driven with Streamlit's `AppTest` |
 
@@ -94,14 +94,23 @@ unanswerable questions got "I don't know." The script doesn't record which
 questions paused for review, so we can't tell from this output which 3 they were.
 This is a single run, and results can change between runs and models.
 
-Tests (mocked LLM): **13 passed** (8 for the graph, 5 for the web page).
+Tests (mocked LLM): **15 passed** (8 for the graph, 7 for the web page).
 
 ## Web page and deployment
 
-`app.py` puts the same graph behind a simple Streamlit page. When the graph
-pauses for review, the page shows the draft with **Approve / Edit / Reject**
-buttons. `st.session_state` keeps the paused question's `thread_id` between
-clicks, and the checkpointer keeps the graph's state.
+`app.py` puts the same graph behind an interactive Streamlit chat page:
+
+- **Sample questions** to click. The travel one is deliberately unanswerable, to show human review.
+- **Live step trace.** `graph.stream(..., stream_mode="updates")` shows each node as it runs, for example "check_relevance: chunks look weak".
+- **Flow diagram** in the sidebar, with the path the last question took highlighted in blue.
+- **"How I got this answer"**: the steps plus the exact chunks used.
+- **Human review**: when the graph pauses, the page shows the draft with **Approve / Edit / Reject** buttons.
+- **Documents viewer** in the sidebar, and a **questions left** counter.
+
+Streamlit re-runs the whole script on every click. `st.session_state` keeps the
+chat history and the paused question's `thread_id` between clicks, and the
+checkpointer keeps the graph's state. `graph.get_state(config).interrupts`
+tells the page whether the graph is paused.
 
 To deploy on [Streamlit Community Cloud](https://share.streamlit.io):
 
