@@ -76,10 +76,22 @@ premium, dental implants, helpline phone number). It reports:
 - **Wrong refusals**: answerable questions that got "I don't know".
 - **Needed human review**: how often the graph paused. With no human present, the script auto-approves the draft.
 
-**Results: not run yet.** The script needs a real OpenAI key, and none was
-available while this was built. Run `python evaluate.py` and paste the output here.
+**Results** (one real run, `gpt-4o-mini` + `text-embedding-3-small`, 11 chunks):
 
-Tests (mocked LLM) were run: **8 passed**.
+| Metric | Result |
+|---|---|
+| Retrieval hits | 7/7 |
+| Correct refusals | 3/3 |
+| Wrong refusals | 0/7 |
+| Needed human review (auto-approved) | 3/10 |
+
+All 7 answerable questions got the right fact with the right `[source]`, for
+example "The deductible for a two-wheeler is 500. [motor_claims.md]". The 3
+unanswerable questions got "I don't know." The script doesn't record which
+questions paused for review, so we can't tell from this output which 3 they were.
+This is a single run, and results can change between runs and models.
+
+Tests (mocked LLM): **8 passed**.
 
 ## Limitations
 
