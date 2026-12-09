@@ -1,5 +1,6 @@
-langgraph
-chromadb
-openai
-python-dotenv
-pytest
+chromadb==1.5.9
+langgraph==1.3.0
+openai==3.66.0
+pytest==9.2.0
+python-dotenv==1.2.4
+streamlit==1.68.0

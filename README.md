@@ -5,7 +5,7 @@ three short, **made-up** documents in `docs/` (motor claims, health policy, clai
 process). It cites its sources, says "I don't know" when the documents don't
 have the answer, and asks a human to review answers it isn't sure about.
 
-Stack: Python, LangGraph, ChromaDB, OpenAI API, pytest.
+Stack: Python, LangGraph, ChromaDB, OpenAI API, pytest, and Streamlit for the optional web page.
 
 ## Flow
 
@@ -44,7 +44,9 @@ Rejecting returns "I don't know."
 | `ingest.py` | 56 | Chunk (60 words, 15 overlap), embed, store in ChromaDB with `source` |
 | `assistant.py` | 144 | LangGraph nodes, routing, human review and CLI |
 | `evaluate.py` | 54 | 10-question evaluation |
-| `tests/test_assistant.py` | – | pytest, LLM and embeddings mocked |
+| `app.py` | 73 | Optional Streamlit web page, with human review buttons |
+| `tests/test_assistant.py` | – | pytest for the graph, LLM and embeddings mocked |
+| `tests/test_app.py` | – | pytest for the web page, driven with Streamlit's `AppTest` |
 
 ## Setup
 
@@ -62,6 +64,7 @@ python ingest.py                                     # build chroma_db/
 python assistant.py "How soon must a car accident be reported?"
 python evaluate.py
 pytest -q
+streamlit run app.py                                 # web page at http://localhost:8501
 ```
 
 Each step logs a line such as `assistant | check_relevance: relevant=True`.
@@ -91,7 +94,25 @@ unanswerable questions got "I don't know." The script doesn't record which
 questions paused for review, so we can't tell from this output which 3 they were.
 This is a single run, and results can change between runs and models.
 
-Tests (mocked LLM): **8 passed**.
+Tests (mocked LLM): **13 passed** (8 for the graph, 5 for the web page).
+
+## Web page and deployment
+
+`app.py` puts the same graph behind a simple Streamlit page. When the graph
+pauses for review, the page shows the draft with **Approve / Edit / Reject**
+buttons. `st.session_state` keeps the paused question's `thread_id` between
+clicks, and the checkpointer keeps the graph's state.
+
+To deploy on [Streamlit Community Cloud](https://share.streamlit.io):
+
+1. Sign in with GitHub, click **Create app**, pick this repo, branch `main`, file `app.py`.
+2. Under **Advanced settings**, choose Python 3.13 and add this secret:
+   `OPENAI_API_KEY = "sk-..."`
+3. Click **Deploy**. On first start the app builds `chroma_db/`, because that folder is not in git.
+
+Safety: every visitor's question is paid for by your key. The page allows 5
+questions per browser session, but a visitor can refresh to reset that, so also
+set a monthly **usage limit** in your OpenAI billing settings.
 
 ## Limitations
 
@@ -100,4 +121,5 @@ Tests (mocked LLM): **8 passed**.
 - The checkpointer is in memory, so a paused review is lost when the program exits. A real system would use a persistent checkpointer such as SQLite.
 - The evaluation auto-approves reviews and checks refusals by looking for the text "I don't know". It doesn't grade whether the answers are correct.
 - 10 questions over 3 tiny documents is a smoke test, not a benchmark.
+- The web page's question limit is per browser session only. It is not real rate limiting.
 - The documents are fictional and not legal or insurance advice.
